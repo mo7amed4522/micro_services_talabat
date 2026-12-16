@@ -1,103 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	hrv1 "talabat/services/hr/api/v1/gen/go"
 )
 
-type HRProxy struct {
-	client hrv1.HRServiceClient
-	conn   *grpc.ClientConn
+// HRServiceImpl implements the talabat.hr.v1.HRService server interface.
+type HRServiceImpl struct {
+	unimplemented hrv1.UnimplementedHRServiceServer
+	client          hrv1.HRServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewHRProxy(addr string) (*HRProxy, error) {
+// NewHRProxy creates a new HRProxy and returns a HRServiceImpl.
+func NewHRProxy(addr string) (*HRServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &HRProxy{
-		client: hrv1.NewHRServiceClient(conn),
-		conn:   conn,
+	return &HRServiceImpl{
+		unimplemented: hrv1.UnimplementedHRServiceServer{},
+		client:        hrv1.NewHRServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *HRProxy) Close() error {
+func (p *HRServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *HRProxy) ListLeaveRequests(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListLeaveRequests(ctx, &hrv1.ListLeaveRequestsRequest{})
+// ListLeaveRequests implements the HRService.ListLeaveRequests RPC.
+func (p *HRServiceImpl) ListLeaveRequests(ctx context.Context, req *hrv1.ListLeaveRequestsRequest) (*hrv1.ListLeaveRequestsResponse, error) {
+	resp, err := p.client.ListLeaveRequests(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *HRProxy) GetLeaveRequest(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetLeaveRequest(ctx, &hrv1.GetLeaveRequestRequest{Id: id})
+// GetLeaveRequest implements the HRService.GetLeaveRequest RPC.
+func (p *HRServiceImpl) GetLeaveRequest(ctx context.Context, req *hrv1.GetLeaveRequestRequest) (*hrv1.LeaveRequest, error) {
+	resp, err := p.client.GetLeaveRequest(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *HRProxy) CreateLeaveRequest(w http.ResponseWriter, r *http.Request, token string) {
-	var req hrv1.CreateLeaveRequestRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreateLeaveRequest(ctx, &req)
+// CreateLeaveRequest implements the HRService.CreateLeaveRequest RPC.
+func (p *HRServiceImpl) CreateLeaveRequest(ctx context.Context, req *hrv1.CreateLeaveRequestRequest) (*hrv1.LeaveRequest, error) {
+	resp, err := p.client.CreateLeaveRequest(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *HRProxy) UpdateLeaveRequest(w http.ResponseWriter, r *http.Request, token string) {
-	var req hrv1.UpdateLeaveRequestRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdateLeaveRequest(ctx, &req)
+// UpdateLeaveRequest implements the HRService.UpdateLeaveRequest RPC.
+func (p *HRServiceImpl) UpdateLeaveRequest(ctx context.Context, req *hrv1.UpdateLeaveRequestRequest) (*hrv1.LeaveRequest, error) {
+	resp, err := p.client.UpdateLeaveRequest(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *HRProxy) DeleteLeaveRequest(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeleteLeaveRequest(ctx, &hrv1.DeleteLeaveRequestRequest{Id: id})
+// DeleteLeaveRequest implements the HRService.DeleteLeaveRequest RPC.
+func (p *HRServiceImpl) DeleteLeaveRequest(ctx context.Context, req *hrv1.DeleteLeaveRequestRequest) (*hrv1.DeleteLeaveRequestResponse, error) {
+	resp, err := p.client.DeleteLeaveRequest(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }

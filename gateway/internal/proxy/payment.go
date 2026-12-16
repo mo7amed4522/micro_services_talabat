@@ -1,103 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	paymentv1 "talabat/services/payment/api/v1/gen/go"
 )
 
-type PaymentProxy struct {
-	client paymentv1.PaymentServiceClient
-	conn   *grpc.ClientConn
+// PaymentServiceImpl implements the talabat.payment.v1.PaymentService server interface.
+type PaymentServiceImpl struct {
+	unimplemented paymentv1.UnimplementedPaymentServiceServer
+	client          paymentv1.PaymentServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewPaymentProxy(addr string) (*PaymentProxy, error) {
+// NewPaymentProxy creates a new PaymentProxy and returns a PaymentServiceImpl.
+func NewPaymentProxy(addr string) (*PaymentServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &PaymentProxy{
-		client: paymentv1.NewPaymentServiceClient(conn),
-		conn:   conn,
+	return &PaymentServiceImpl{
+		unimplemented: paymentv1.UnimplementedPaymentServiceServer{},
+		client:        paymentv1.NewPaymentServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *PaymentProxy) Close() error {
+func (p *PaymentServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *PaymentProxy) ListPaymentAttempts(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListPaymentAttempts(ctx, &paymentv1.ListPaymentAttemptsRequest{})
+// ListPaymentAttempts implements the PaymentService.ListPaymentAttempts RPC.
+func (p *PaymentServiceImpl) ListPaymentAttempts(ctx context.Context, req *paymentv1.ListPaymentAttemptsRequest) (*paymentv1.ListPaymentAttemptsResponse, error) {
+	resp, err := p.client.ListPaymentAttempts(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *PaymentProxy) GetPaymentAttempt(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetPaymentAttempt(ctx, &paymentv1.GetPaymentAttemptRequest{Id: id})
+// GetPaymentAttempt implements the PaymentService.GetPaymentAttempt RPC.
+func (p *PaymentServiceImpl) GetPaymentAttempt(ctx context.Context, req *paymentv1.GetPaymentAttemptRequest) (*paymentv1.PaymentAttempt, error) {
+	resp, err := p.client.GetPaymentAttempt(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *PaymentProxy) CreatePaymentAttempt(w http.ResponseWriter, r *http.Request, token string) {
-	var req paymentv1.CreatePaymentAttemptRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreatePaymentAttempt(ctx, &req)
+// CreatePaymentAttempt implements the PaymentService.CreatePaymentAttempt RPC.
+func (p *PaymentServiceImpl) CreatePaymentAttempt(ctx context.Context, req *paymentv1.CreatePaymentAttemptRequest) (*paymentv1.PaymentAttempt, error) {
+	resp, err := p.client.CreatePaymentAttempt(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *PaymentProxy) UpdatePaymentAttempt(w http.ResponseWriter, r *http.Request, token string) {
-	var req paymentv1.UpdatePaymentAttemptRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdatePaymentAttempt(ctx, &req)
+// UpdatePaymentAttempt implements the PaymentService.UpdatePaymentAttempt RPC.
+func (p *PaymentServiceImpl) UpdatePaymentAttempt(ctx context.Context, req *paymentv1.UpdatePaymentAttemptRequest) (*paymentv1.PaymentAttempt, error) {
+	resp, err := p.client.UpdatePaymentAttempt(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *PaymentProxy) DeletePaymentAttempt(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeletePaymentAttempt(ctx, &paymentv1.DeletePaymentAttemptRequest{Id: id})
+// DeletePaymentAttempt implements the PaymentService.DeletePaymentAttempt RPC.
+func (p *PaymentServiceImpl) DeletePaymentAttempt(ctx context.Context, req *paymentv1.DeletePaymentAttemptRequest) (*paymentv1.DeletePaymentAttemptResponse, error) {
+	resp, err := p.client.DeletePaymentAttempt(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }

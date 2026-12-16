@@ -1,114 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	analysisv1 "talabat/services/analysis/api/v1/gen/go"
 )
 
-type AnalysisProxy struct {
-	client analysisv1.AnalysisServiceClient
-	conn   *grpc.ClientConn
+// AnalysisServiceImpl implements the talabat.analysis.v1.AnalysisService server interface.
+type AnalysisServiceImpl struct {
+	unimplemented analysisv1.UnimplementedAnalysisServiceServer
+	client          analysisv1.AnalysisServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewAnalysisProxy(addr string) (*AnalysisProxy, error) {
+// NewAnalysisProxy creates a new AnalysisProxy and returns a AnalysisServiceImpl.
+func NewAnalysisProxy(addr string) (*AnalysisServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &AnalysisProxy{
-		client: analysisv1.NewAnalysisServiceClient(conn),
-		conn:   conn,
+	return &AnalysisServiceImpl{
+		unimplemented: analysisv1.UnimplementedAnalysisServiceServer{},
+		client:        analysisv1.NewAnalysisServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *AnalysisProxy) Close() error {
+func (p *AnalysisServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *AnalysisProxy) ListDashboards(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListDashboards(ctx, &analysisv1.ListDashboardsRequest{})
+// ListDashboards implements the AnalysisService.ListDashboards RPC.
+func (p *AnalysisServiceImpl) ListDashboards(ctx context.Context, req *analysisv1.ListDashboardsRequest) (*analysisv1.ListDashboardsResponse, error) {
+	resp, err := p.client.ListDashboards(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AnalysisProxy) GetDashboard(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetDashboard(ctx, &analysisv1.GetDashboardRequest{Id: id})
+// GetDashboard implements the AnalysisService.GetDashboard RPC.
+func (p *AnalysisServiceImpl) GetDashboard(ctx context.Context, req *analysisv1.GetDashboardRequest) (*analysisv1.Dashboard, error) {
+	resp, err := p.client.GetDashboard(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AnalysisProxy) CreateDashboard(w http.ResponseWriter, r *http.Request, token string) {
-	var req analysisv1.CreateDashboardRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreateDashboard(ctx, &req)
+// CreateDashboard implements the AnalysisService.CreateDashboard RPC.
+func (p *AnalysisServiceImpl) CreateDashboard(ctx context.Context, req *analysisv1.CreateDashboardRequest) (*analysisv1.Dashboard, error) {
+	resp, err := p.client.CreateDashboard(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AnalysisProxy) UpdateDashboard(w http.ResponseWriter, r *http.Request, token string) {
-	var req analysisv1.UpdateDashboardRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdateDashboard(ctx, &req)
+// UpdateDashboard implements the AnalysisService.UpdateDashboard RPC.
+func (p *AnalysisServiceImpl) UpdateDashboard(ctx context.Context, req *analysisv1.UpdateDashboardRequest) (*analysisv1.Dashboard, error) {
+	resp, err := p.client.UpdateDashboard(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AnalysisProxy) DeleteDashboard(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeleteDashboard(ctx, &analysisv1.DeleteDashboardRequest{Id: id})
+// DeleteDashboard implements the AnalysisService.DeleteDashboard RPC.
+func (p *AnalysisServiceImpl) DeleteDashboard(ctx context.Context, req *analysisv1.DeleteDashboardRequest) (*analysisv1.DeleteDashboardResponse, error) {
+	resp, err := p.client.DeleteDashboard(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
-}
-
-func (p *AnalysisProxy) GetSummary(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetSummary(ctx, &analysisv1.GetSummaryRequest{})
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }

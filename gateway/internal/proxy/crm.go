@@ -1,103 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	crmv1 "talabat/services/crm/api/v1/gen/go"
 )
 
-type CRMProxy struct {
-	client crmv1.CRMServiceClient
-	conn   *grpc.ClientConn
+// CRMServiceImpl implements the talabat.crm.v1.CRMService server interface.
+type CRMServiceImpl struct {
+	unimplemented crmv1.UnimplementedCRMServiceServer
+	client          crmv1.CRMServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewCRMProxy(addr string) (*CRMProxy, error) {
+// NewCRMProxy creates a new CRMProxy and returns a CRMServiceImpl.
+func NewCRMProxy(addr string) (*CRMServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &CRMProxy{
-		client: crmv1.NewCRMServiceClient(conn),
-		conn:   conn,
+	return &CRMServiceImpl{
+		unimplemented: crmv1.UnimplementedCRMServiceServer{},
+		client:        crmv1.NewCRMServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *CRMProxy) Close() error {
+func (p *CRMServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *CRMProxy) ListLeads(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListLeads(ctx, &crmv1.ListLeadsRequest{})
+// ListLeads implements the CRMService.ListLeads RPC.
+func (p *CRMServiceImpl) ListLeads(ctx context.Context, req *crmv1.ListLeadsRequest) (*crmv1.ListLeadsResponse, error) {
+	resp, err := p.client.ListLeads(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *CRMProxy) GetLead(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetLead(ctx, &crmv1.GetLeadRequest{Id: id})
+// GetLead implements the CRMService.GetLead RPC.
+func (p *CRMServiceImpl) GetLead(ctx context.Context, req *crmv1.GetLeadRequest) (*crmv1.Lead, error) {
+	resp, err := p.client.GetLead(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *CRMProxy) CreateLead(w http.ResponseWriter, r *http.Request, token string) {
-	var req crmv1.CreateLeadRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreateLead(ctx, &req)
+// CreateLead implements the CRMService.CreateLead RPC.
+func (p *CRMServiceImpl) CreateLead(ctx context.Context, req *crmv1.CreateLeadRequest) (*crmv1.Lead, error) {
+	resp, err := p.client.CreateLead(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *CRMProxy) UpdateLead(w http.ResponseWriter, r *http.Request, token string) {
-	var req crmv1.UpdateLeadRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdateLead(ctx, &req)
+// UpdateLead implements the CRMService.UpdateLead RPC.
+func (p *CRMServiceImpl) UpdateLead(ctx context.Context, req *crmv1.UpdateLeadRequest) (*crmv1.Lead, error) {
+	resp, err := p.client.UpdateLead(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *CRMProxy) DeleteLead(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeleteLead(ctx, &crmv1.DeleteLeadRequest{Id: id})
+// DeleteLead implements the CRMService.DeleteLead RPC.
+func (p *CRMServiceImpl) DeleteLead(ctx context.Context, req *crmv1.DeleteLeadRequest) (*crmv1.DeleteLeadResponse, error) {
+	resp, err := p.client.DeleteLead(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }

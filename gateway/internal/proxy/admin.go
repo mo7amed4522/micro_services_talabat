@@ -1,103 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	adminv1 "talabat/services/admin/api/v1/gen/go"
 )
 
-type AdminProxy struct {
-	client adminv1.AdminServiceClient
-	conn   *grpc.ClientConn
+// AdminServiceImpl implements the talabat.admin.v1.AdminService server interface.
+type AdminServiceImpl struct {
+	unimplemented adminv1.UnimplementedAdminServiceServer
+	client          adminv1.AdminServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewAdminProxy(addr string) (*AdminProxy, error) {
+// NewAdminProxy creates a new AdminProxy and returns a AdminServiceImpl.
+func NewAdminProxy(addr string) (*AdminServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &AdminProxy{
-		client: adminv1.NewAdminServiceClient(conn),
-		conn:   conn,
+	return &AdminServiceImpl{
+		unimplemented: adminv1.UnimplementedAdminServiceServer{},
+		client:        adminv1.NewAdminServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *AdminProxy) Close() error {
+func (p *AdminServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *AdminProxy) ListAdmins(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListAdmins(ctx, &adminv1.ListAdminsRequest{})
+// ListAdmins implements the AdminService.ListAdmins RPC.
+func (p *AdminServiceImpl) ListAdmins(ctx context.Context, req *adminv1.ListAdminsRequest) (*adminv1.ListAdminsResponse, error) {
+	resp, err := p.client.ListAdmins(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AdminProxy) GetAdmin(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetAdmin(ctx, &adminv1.GetAdminRequest{Id: id})
+// GetAdmin implements the AdminService.GetAdmin RPC.
+func (p *AdminServiceImpl) GetAdmin(ctx context.Context, req *adminv1.GetAdminRequest) (*adminv1.Admin, error) {
+	resp, err := p.client.GetAdmin(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AdminProxy) CreateAdmin(w http.ResponseWriter, r *http.Request, token string) {
-	var req adminv1.CreateAdminRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreateAdmin(ctx, &req)
+// CreateAdmin implements the AdminService.CreateAdmin RPC.
+func (p *AdminServiceImpl) CreateAdmin(ctx context.Context, req *adminv1.CreateAdminRequest) (*adminv1.Admin, error) {
+	resp, err := p.client.CreateAdmin(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AdminProxy) UpdateAdmin(w http.ResponseWriter, r *http.Request, token string) {
-	var req adminv1.UpdateAdminRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdateAdmin(ctx, &req)
+// UpdateAdmin implements the AdminService.UpdateAdmin RPC.
+func (p *AdminServiceImpl) UpdateAdmin(ctx context.Context, req *adminv1.UpdateAdminRequest) (*adminv1.Admin, error) {
+	resp, err := p.client.UpdateAdmin(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *AdminProxy) DeleteAdmin(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeleteAdmin(ctx, &adminv1.DeleteAdminRequest{Id: id})
+// DeleteAdmin implements the AdminService.DeleteAdmin RPC.
+func (p *AdminServiceImpl) DeleteAdmin(ctx context.Context, req *adminv1.DeleteAdminRequest) (*adminv1.DeleteAdminResponse, error) {
+	resp, err := p.client.DeleteAdmin(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }

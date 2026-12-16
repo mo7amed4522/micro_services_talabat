@@ -17,17 +17,6 @@
 services/*/upload/
 /upload/
 
-# generated clients
-**/api/*/gen/swift/
-**/api/*/gen/ts/
-**/api/*/gen/go/
-*.pb.go
-!proto/**/*.pb.go
-
-# IDE
-.idea/
-.vscode/
-*.swp
 
 # OS
 .DS_Store

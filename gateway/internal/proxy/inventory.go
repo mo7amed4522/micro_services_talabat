@@ -1,103 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	inventoryv1 "talabat/services/inventory/api/v1/gen/go"
 )
 
-type InventoryProxy struct {
-	client inventoryv1.InventoryServiceClient
-	conn   *grpc.ClientConn
+// InventoryServiceImpl implements the talabat.inventory.v1.InventoryService server interface.
+type InventoryServiceImpl struct {
+	unimplemented inventoryv1.UnimplementedInventoryServiceServer
+	client          inventoryv1.InventoryServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewInventoryProxy(addr string) (*InventoryProxy, error) {
+// NewInventoryProxy creates a new InventoryProxy and returns a InventoryServiceImpl.
+func NewInventoryProxy(addr string) (*InventoryServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &InventoryProxy{
-		client: inventoryv1.NewInventoryServiceClient(conn),
-		conn:   conn,
+	return &InventoryServiceImpl{
+		unimplemented: inventoryv1.UnimplementedInventoryServiceServer{},
+		client:        inventoryv1.NewInventoryServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *InventoryProxy) Close() error {
+func (p *InventoryServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *InventoryProxy) ListItems(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListItems(ctx, &inventoryv1.ListItemsRequest{})
+// ListItems implements the InventoryService.ListItems RPC.
+func (p *InventoryServiceImpl) ListItems(ctx context.Context, req *inventoryv1.ListItemsRequest) (*inventoryv1.ListItemsResponse, error) {
+	resp, err := p.client.ListItems(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *InventoryProxy) GetItem(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetItem(ctx, &inventoryv1.GetItemRequest{Id: id})
+// GetItem implements the InventoryService.GetItem RPC.
+func (p *InventoryServiceImpl) GetItem(ctx context.Context, req *inventoryv1.GetItemRequest) (*inventoryv1.InventoryItem, error) {
+	resp, err := p.client.GetItem(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *InventoryProxy) CreateItem(w http.ResponseWriter, r *http.Request, token string) {
-	var req inventoryv1.CreateItemRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreateItem(ctx, &req)
+// CreateItem implements the InventoryService.CreateItem RPC.
+func (p *InventoryServiceImpl) CreateItem(ctx context.Context, req *inventoryv1.CreateItemRequest) (*inventoryv1.InventoryItem, error) {
+	resp, err := p.client.CreateItem(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *InventoryProxy) UpdateItem(w http.ResponseWriter, r *http.Request, token string) {
-	var req inventoryv1.UpdateItemRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdateItem(ctx, &req)
+// UpdateItem implements the InventoryService.UpdateItem RPC.
+func (p *InventoryServiceImpl) UpdateItem(ctx context.Context, req *inventoryv1.UpdateItemRequest) (*inventoryv1.InventoryItem, error) {
+	resp, err := p.client.UpdateItem(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *InventoryProxy) DeleteItem(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeleteItem(ctx, &inventoryv1.DeleteItemRequest{Id: id})
+// DeleteItem implements the InventoryService.DeleteItem RPC.
+func (p *InventoryServiceImpl) DeleteItem(ctx context.Context, req *inventoryv1.DeleteItemRequest) (*inventoryv1.DeleteItemResponse, error) {
+	resp, err := p.client.DeleteItem(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }

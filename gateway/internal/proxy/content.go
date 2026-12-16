@@ -1,103 +1,82 @@
 package proxy
 
 import (
-	"encoding/json"
-	"net/http"
+	"context"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	contentv1 "talabat/services/content/api/v1/gen/go"
 )
 
-type ContentProxy struct {
-	client contentv1.ContentServiceClient
-	conn   *grpc.ClientConn
+// ContentServiceImpl implements the talabat.content.v1.ContentService server interface.
+type ContentServiceImpl struct {
+	unimplemented contentv1.UnimplementedContentServiceServer
+	client          contentv1.ContentServiceClient
+	conn              *grpc.ClientConn
 }
 
-func NewContentProxy(addr string) (*ContentProxy, error) {
+// NewContentProxy creates a new ContentProxy and returns a ContentServiceImpl.
+func NewContentProxy(addr string) (*ContentServiceImpl, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
-	return &ContentProxy{
-		client: contentv1.NewContentServiceClient(conn),
-		conn:   conn,
+	return &ContentServiceImpl{
+		unimplemented: contentv1.UnimplementedContentServiceServer{},
+		client:        contentv1.NewContentServiceClient(conn),
+		conn:          conn,
 	}, nil
 }
 
-func (p *ContentProxy) Close() error {
+func (p *ContentServiceImpl) Close() error {
 	if p.conn != nil {
 		return p.conn.Close()
 	}
 	return nil
 }
 
-func (p *ContentProxy) ListContents(w http.ResponseWriter, r *http.Request, token string) {
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.ListContents(ctx, &contentv1.ListContentsRequest{})
+// ListContents implements the ContentService.ListContents RPC.
+func (p *ContentServiceImpl) ListContents(ctx context.Context, req *contentv1.ListContentsRequest) (*contentv1.ListContentsResponse, error) {
+	resp, err := p.client.ListContents(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *ContentProxy) GetContent(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.GetContent(ctx, &contentv1.GetContentRequest{Id: id})
+// GetContent implements the ContentService.GetContent RPC.
+func (p *ContentServiceImpl) GetContent(ctx context.Context, req *contentv1.GetContentRequest) (*contentv1.Content, error) {
+	resp, err := p.client.GetContent(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *ContentProxy) CreateContent(w http.ResponseWriter, r *http.Request, token string) {
-	var req contentv1.CreateContentRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.CreateContent(ctx, &req)
+// CreateContent implements the ContentService.CreateContent RPC.
+func (p *ContentServiceImpl) CreateContent(ctx context.Context, req *contentv1.CreateContentRequest) (*contentv1.Content, error) {
+	resp, err := p.client.CreateContent(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *ContentProxy) UpdateContent(w http.ResponseWriter, r *http.Request, token string) {
-	var req contentv1.UpdateContentRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.UpdateContent(ctx, &req)
+// UpdateContent implements the ContentService.UpdateContent RPC.
+func (p *ContentServiceImpl) UpdateContent(ctx context.Context, req *contentv1.UpdateContentRequest) (*contentv1.Content, error) {
+	resp, err := p.client.UpdateContent(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
 
-func (p *ContentProxy) DeleteContent(w http.ResponseWriter, r *http.Request, token string) {
-	id := r.URL.Query().Get("id")
-	ctx := metadata.NewOutgoingContext(r.Context(), metadata.Pairs("authorization", "Bearer "+token))
-	resp, err := p.client.DeleteContent(ctx, &contentv1.DeleteContentRequest{Id: id})
+// DeleteContent implements the ContentService.DeleteContent RPC.
+func (p *ContentServiceImpl) DeleteContent(ctx context.Context, req *contentv1.DeleteContentRequest) (*contentv1.DeleteContentResponse, error) {
+	resp, err := p.client.DeleteContent(ctx, req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	return resp, nil
 }
