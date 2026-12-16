@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package talabat.vendor.v1;
 
-option go_package = "talabat/services/vendor/api/v1/gen/go;vendorv1";
+option go_package = "talabat/services/vendor-service/api/v1/gen/go;vendorv1";
 
 service VendorService {
   rpc CreateVendor(CreateVendorRequest) returns (Vendor);
