@@ -97,6 +97,30 @@ owning backend remain mandatory even when a request originates from an MCP
 connected tool or automation. The MCP client configuration cannot substitute
 for per-user authorization inside the public, admin, vendor, or iOS apps.
 
+## Database configuration
+
+Every service uses PostgreSQL in `config.yaml`. Each service owns its own
+database, and each service has its own `dbname`:
+
+```yaml
+database:
+  driver: postgres
+  dsn: "host=127.0.0.1 port=5432 user=postgres dbname=talabat_{service} sslmode=disable TimeZone=UTC"
+  max_open: 25
+  max_idle: 10
+```
+
+To use a password or a different host, set the environment variable instead of
+editing tracked files:
+
+```bash
+TALABAT_DATABASE_DSN="host=... port=5432 user=talabat password=... dbname=talabat_auth sslmode=require"
+```
+
+Viper maps `TALABAT_DATABASE_DSN` to `database.dsn` and overrides the YAML
+value. Database drivers are initialized through `common/db`; no service sets up
+its own driver.
+
 ## Common module
 
 The [common module](/Users/mo7/projects/micro_services_talabat/common) implements
