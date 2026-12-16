@@ -4,12 +4,25 @@ import { useState, useEffect } from 'react'
 
 export default function Home() {
   const [isDark, setIsDark] = useState(false)
+  const [user, setUser] = useState<{ subject: string; role: string } | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     const stored = localStorage.getItem('theme')
     const dark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)
     setIsDark(dark)
     document.documentElement.classList.toggle('dark', dark)
+
+    const token = localStorage.getItem('access_token')
+    if (token) {
+      fetch('/api/v1/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then((res) => res.json())
+        .then((data) => setUser({ subject: data.subject, role: data.role }))
+        .catch(() => setUser(null))
+        .finally(() => setIsLoading(false))
+    } else {
+      setIsLoading(false)
+    }
   }, [])
 
   const toggle = () => {
@@ -21,21 +34,51 @@ export default function Home() {
     })
   }
 
+  const can = (action: 'create' | 'read' | 'update' | 'delete', resource: string): boolean => {
+    if (!user?.role) return false
+    if (user.role === 'admin') return true
+    if (user.role === 'customer' && resource === 'product' && action === 'read') return true
+    return false
+  }
+
   return (
     <main className="min-h-screen p-6">
       <div className="max-w-2xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Talabat Public</h1>
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm mb-8">
-          <p className="text-gray-600 dark:text-gray-300 mb-4">
-            Welcome to the public website
-          </p>
-          <button
-            onClick={toggle}
-            className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors"
-          >
-            Toggle Dark Mode
-          </button>
-        </div>
+
+        {isLoading ? (
+          <p>Loading...</p>
+        ) : (
+          <>
+            {can('read', 'product') && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm mb-8">
+                <p className="text-gray-600 dark:text-gray-300 mb-4">Browse products</p>
+                <button onClick={() => fetch('/api/v1/products')} className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
+                  View Products
+                </button>
+              </div>
+            )}
+
+            {can('read', 'dashboard') && (
+              <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm mb-8">
+                <p className="text-gray-600 dark:text-gray-300 mb-4">View dashboards</p>
+                <button className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
+                  View Dashboards
+                </button>
+              </div>
+            )}
+
+            {!user && (
+              <div className="bg-gray-100 dark:bg-gray-700 rounded-lg p-6 text-center">
+                <p>Please log in to access features.</p>
+              </div>
+            )}
+          </>
+        )}
+
+        <button onClick={toggle} className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
+          Toggle Dark Mode
+        </button>
       </div>
     </main>
   )

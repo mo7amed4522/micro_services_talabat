@@ -17,4 +17,5 @@ use (
 	./services/product
 	./services/upload
 	./services/vendor
+	./gateway
 )
