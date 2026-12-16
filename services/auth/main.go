@@ -47,7 +47,7 @@ func run(configPath, prodConfigPath string) error {
 	}
 	defer func() { _ = log.Sync() }()
 
-	if err := validateJWTConfig(cfg.Env, cfg.JWT.Secret, cfg.JWT.Issuer); err != nil {
+	if err := validateJWTConfig(cfg.Env, cfg.JWT.Secret, cfg.JWT.Issuer, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL); err != nil {
 		return err
 	}
 
@@ -73,7 +73,7 @@ func run(configPath, prodConfigPath string) error {
 
 	tokens := commonjwt.New(cfg.JWT.Secret, cfg.JWT.Issuer, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
 	repo := repository.New(database)
-	svc := service.New(repo, tokens, service.Config{AccessTTL: cfg.JWT.AccessTTL})
+	svc := service.New(repo, tokens, service.Config{AccessTTL: cfg.JWT.AccessTTL, RefreshTTL: cfg.JWT.RefreshTTL})
 	authServer := server.NewAuthServer(svc)
 
 	address := fmt.Sprintf("%s:%d", cfg.GRPC.Host, cfg.GRPC.Port)
@@ -117,12 +117,15 @@ func run(configPath, prodConfigPath string) error {
 	return nil
 }
 
-func validateJWTConfig(env, secret, issuer string) error {
+func validateJWTConfig(env, secret, issuer string, accessTTL, refreshTTL time.Duration) error {
 	if strings.TrimSpace(secret) == "" {
 		return errors.New("jwt secret is required")
 	}
 	if strings.TrimSpace(issuer) == "" {
 		return errors.New("jwt issuer is required")
+	}
+	if accessTTL <= 0 || refreshTTL <= 0 {
+		return errors.New("jwt access_ttl and refresh_ttl must be positive")
 	}
 	if env == "prod" && (secret == "change-me" || len(secret) < 32) {
 		return errors.New("jwt secret must not use the development placeholder in production")

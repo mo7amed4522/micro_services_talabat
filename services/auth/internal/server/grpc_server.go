@@ -8,6 +8,7 @@ import (
 
 	"talabat/common/interceptor"
 	commonjwt "talabat/common/jwt"
+	authv1 "talabat/services/auth/api/v1/gen/go"
 	"talabat/services/auth/internal/middleware"
 
 	"github.com/casbin/casbin/v2"
@@ -50,7 +51,7 @@ func New(cfg Config) (*GrpcServer, error) {
 		interceptor.Casbin(cfg.Enforcer, publicMethods...),
 	))
 
-	registerAuthService(server, cfg.Auth)
+	authv1.RegisterAuthServiceServer(server, cfg.Auth)
 	healthServer := health.NewServer()
 	healthpb.RegisterHealthServer(server, healthServer)
 	healthServer.SetServingStatus("talabat.auth.v1.AuthService", healthpb.HealthCheckResponse_SERVING)

@@ -62,7 +62,7 @@ func newServerFixture(t *testing.T, enforcer *casbin.Enforcer) serverFixture {
 	}
 	tokens := commonjwt.New("test-secret-value", "talabat", 15*time.Minute, 168*time.Hour)
 	repo := repository.New(database)
-	svc := service.New(repo, tokens, service.Config{AccessTTL: 15 * time.Minute})
+	svc := service.New(repo, tokens, service.Config{AccessTTL: 15 * time.Minute, RefreshTTL: 168 * time.Hour})
 	grpcServer, err := server.New(server.Config{
 		Address:  "127.0.0.1:0",
 		Timeout:  5 * time.Second,

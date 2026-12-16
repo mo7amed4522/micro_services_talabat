@@ -20,7 +20,7 @@ type UserRepository interface {
 	UpdateUser(ctx context.Context, user *model.User) error
 	DeleteUser(ctx context.Context, id string) error
 	SaveRefreshToken(ctx context.Context, token *model.RefreshToken) error
-	ConsumeRefreshToken(ctx context.Context, jti, userID string) (bool, error)
+	RotateRefreshToken(ctx context.Context, oldJTI, userID string, next *model.RefreshToken) (bool, error)
 }
 
 type GormRepository struct {
@@ -118,19 +118,27 @@ func (r *GormRepository) SaveRefreshToken(ctx context.Context, token *model.Refr
 	return r.db.WithContext(ctx).Create(token).Error
 }
 
-func (r *GormRepository) ConsumeRefreshToken(ctx context.Context, jti, userID string) (bool, error) {
-	var consumed bool
+// RotateRefreshToken revokes the presented refresh token and stores the next one
+// in one transaction. It returns false when the token is unknown, revoked, or expired.
+func (r *GormRepository) RotateRefreshToken(ctx context.Context, oldJTI, userID string, next *model.RefreshToken) (bool, error) {
+	rotated := false
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result := tx.Model(&model.RefreshToken{}).
-			Where("id = ? AND user_id = ? AND revoked = ? AND expires_at > ?", jti, userID, false, time.Now().UTC()).
+			Where("id = ? AND user_id = ? AND revoked = ? AND expires_at > ?", oldJTI, userID, false, time.Now().UTC()).
 			Update("revoked", true)
 		if result.Error != nil {
 			return result.Error
 		}
-		consumed = result.RowsAffected == 1
+		if result.RowsAffected != 1 {
+			return nil
+		}
+		if err := tx.Create(next).Error; err != nil {
+			return err
+		}
+		rotated = true
 		return nil
 	})
-	return consumed, err
+	return rotated, err
 }
 
 func mapNotFound(err error) error {

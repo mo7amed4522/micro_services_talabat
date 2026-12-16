@@ -26,13 +26,15 @@ const (
 )
 
 type Config struct {
-	AccessTTL time.Duration
+	AccessTTL  time.Duration
+	RefreshTTL time.Duration
 }
 
 type AuthService struct {
-	repo      repository.UserRepository
-	tokens    *commonjwt.Manager
-	accessTTL time.Duration
+	repo       repository.UserRepository
+	tokens     *commonjwt.Manager
+	accessTTL  time.Duration
+	refreshTTL time.Duration
 }
 
 type TokenPair struct {
@@ -42,7 +44,12 @@ type TokenPair struct {
 }
 
 func New(repo repository.UserRepository, tokens *commonjwt.Manager, cfg Config) *AuthService {
-	return &AuthService{repo: repo, tokens: tokens, accessTTL: cfg.AccessTTL}
+	return &AuthService{
+		repo:       repo,
+		tokens:     tokens,
+		accessTTL:  cfg.AccessTTL,
+		refreshTTL: cfg.RefreshTTL,
+	}
 }
 
 func (s *AuthService) CreateUser(ctx context.Context, email, password, role string) (*model.User, error) {
@@ -171,13 +178,6 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*T
 	if err != nil {
 		return nil, errs.ErrUnauthenticated
 	}
-	consumed, err := s.repo.ConsumeRefreshToken(ctx, claims.JTI, claims.RegisteredClaims.Subject)
-	if err != nil {
-		return nil, err
-	}
-	if !consumed {
-		return nil, errs.ErrUnauthenticated
-	}
 	user, err := s.repo.GetUserByID(ctx, claims.RegisteredClaims.Subject)
 	if err != nil {
 		if isNotFound(err) {
@@ -188,7 +188,18 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshToken string) (*T
 	if !user.Active {
 		return nil, errs.ErrUnauthenticated
 	}
-	return s.issueTokens(ctx, user)
+	pair, next, err := s.signTokens(user, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	rotated, err := s.repo.RotateRefreshToken(ctx, claims.JTI, user.ID, next)
+	if err != nil {
+		return nil, err
+	}
+	if !rotated {
+		return nil, errs.ErrUnauthenticated
+	}
+	return pair, nil
 }
 
 type Validation struct {
@@ -212,35 +223,40 @@ func (s *AuthService) ValidateToken(accessToken string) Validation {
 }
 
 func (s *AuthService) issueTokens(ctx context.Context, user *model.User) (*TokenPair, error) {
-	now := time.Now().UTC()
+	pair, record, err := s.signTokens(user, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.SaveRefreshToken(ctx, record); err != nil {
+		return nil, err
+	}
+	return pair, nil
+}
+
+// signTokens builds an access/refresh pair and the matching refresh token record.
+// Both tokens share the same signing path; only stored refresh JTIs can be rotated.
+func (s *AuthService) signTokens(user *model.User, now time.Time) (*TokenPair, *model.RefreshToken, error) {
 	accessJTI := uuid.NewString()
 	refreshJTI := uuid.NewString()
 	accessToken, err := s.tokens.SignAccess(user.ID, user.Role, user.Scope, accessJTI)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	refreshToken, err := s.tokens.SignRefresh(user.ID, user.Role, user.Scope, refreshJTI)
 	if err != nil {
-		return nil, err
-	}
-	parsed, err := s.tokens.Verify(refreshToken)
-	if err != nil || parsed.ExpiresAt == nil {
-		return nil, errs.ErrUnauthenticated
+		return nil, nil, err
 	}
 	record := &model.RefreshToken{
 		ID:        refreshJTI,
 		UserID:    user.ID,
-		ExpiresAt: parsed.ExpiresAt.Time.UTC(),
+		ExpiresAt: now.Add(s.refreshTTL).UTC(),
 		CreatedAt: now,
-	}
-	if err := s.repo.SaveRefreshToken(ctx, record); err != nil {
-		return nil, err
 	}
 	return &TokenPair{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		ExpiresIn:    int64(s.accessTTL / time.Second),
-	}, nil
+	}, record, nil
 }
 
 func normalizeEmail(email string) (string, error) {

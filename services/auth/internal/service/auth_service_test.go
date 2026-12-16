@@ -36,7 +36,7 @@ func newFixture(t *testing.T, accessTTL, refreshTTL time.Duration) fixture {
 	}
 	repo := repository.New(database)
 	tokens := commonjwt.New("test-secret-value", "talabat", accessTTL, refreshTTL)
-	svc := service.New(repo, tokens, service.Config{AccessTTL: accessTTL})
+	svc := service.New(repo, tokens, service.Config{AccessTTL: accessTTL, RefreshTTL: refreshTTL})
 	return fixture{repo: repo, svc: svc, tokens: tokens}
 }
 
