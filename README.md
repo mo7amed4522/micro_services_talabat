@@ -52,6 +52,30 @@ Domain skills live under `.github/skills`:
 Skills are instructions for agents and automation. They do not replace
 repository-wide rules in `AGENTS.md`.
 
+## Freebuff account skills
+
+The `.github` skills and the architect agent are also saved as Freebuff
+account skills, so Freebuff follows the same rules in every chat on every
+device. The account skills are copies of the files below. When a source file
+changes, update the matching account skill too.
+
+| Freebuff skill | Source in the repository |
+| --- | --- |
+| `talabat-platform-rules` | `AGENTS.md` and `.github/copilot-instructions.md` |
+| `talabat-architect` | `.github/agents/talabat-architect.agent.md` |
+| `talabat-protocol-compatibility` | `.github/skills/proto-contract-compatibility/SKILL.md` |
+| `talabat-go-service-scaffold` | `.github/skills/go-service-scaffold/SKILL.md` |
+| `talabat-frontend-proto-client` | `.github/skills/frontend-proto-client/SKILL.md` |
+| `talabat-mobile-proto-client` | `.github/skills/mobile-proto-client/SKILL.md` |
+| `talabat-authorization` | `.github/skills/authorization/SKILL.md` |
+| `talabat-mcp-authorization` | `.github/skills/mcp-authorization/SKILL.md` |
+
+`talabat-microservices` already exists as `.github/skills/talabat-microservices/SKILL.md`.
+The core rules from that skill are included in `talabat-platform-rules`.
+
+All files listed in the table are instruction files only. They add no code,
+no dependencies, and no runtime behavior to the services.
+
 ## MCP configuration
 
 The workspace includes [.vscode/mcp.json](/Users/mo7/projects/micro_services_talabat/.vscode/mcp.json),
