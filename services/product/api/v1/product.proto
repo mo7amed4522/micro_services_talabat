@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package talabat.product.v1;
+
+option go_package = "talabat/services/product/api/v1/gen/go;productv1";
+
+service ProductService {
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+  rpc UpdateProduct(UpdateProductRequest) returns (Product);
+  rpc DeleteProduct(DeleteProductRequest) returns (DeleteProductResponse);
+}
+
+message Product {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string category_id = 4;
+  string vendor_id = 5;
+  int64 price_cents = 6;
+  string currency = 7;
+  string sku = 8;
+  bool active = 9;
+  int64 created_at = 10;
+  int64 updated_at = 11;
+}
+
+message CreateProductRequest {
+  string name = 1;
+  string description = 2;
+  string category_id = 3;
+  string vendor_id = 4;
+  int64 price_cents = 5;
+  string currency = 6;
+  string sku = 7;
+}
+
+message GetProductRequest {
+  string id = 1;
+}
+
+message ListProductsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string category_id = 3;
+  string vendor_id = 4;
+  string query = 5;
+  bool active = 6;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateProductRequest {
+  string id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional string category_id = 4;
+  optional int64 price_cents = 5;
+  optional string currency = 6;
+  optional string sku = 7;
+  optional bool active = 8;
+}
+
+message DeleteProductRequest {
+  string id = 1;
+}
+
+message DeleteProductResponse {
+  bool deleted = 1;
+}

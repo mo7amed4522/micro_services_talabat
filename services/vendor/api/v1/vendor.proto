@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package talabat.vendor.v1;
+
+option go_package = "talabat/services/vendor-service/api/v1/gen/go;vendorv1";
+
+service VendorService {
+  rpc CreateVendor(CreateVendorRequest) returns (Vendor);
+  rpc GetVendor(GetVendorRequest) returns (Vendor);
+  rpc ListVendors(ListVendorsRequest) returns (ListVendorsResponse);
+  rpc UpdateVendor(UpdateVendorRequest) returns (Vendor);
+  rpc DeleteVendor(DeleteVendorRequest) returns (DeleteVendorResponse);
+}
+
+message Vendor {
+  string id = 1;
+  string owner_user_id = 2;
+  string name = 3;
+  string description = 4;
+  string email = 5;
+  string phone = 6;
+  string address = 7;
+  string status = 8;
+  int64 created_at = 9;
+  int64 updated_at = 10;
+}
+
+message CreateVendorRequest {
+  string owner_user_id = 1;
+  string name = 2;
+  string description = 3;
+  string email = 4;
+  string phone = 5;
+  string address = 6;
+}
+
+message GetVendorRequest {
+  string id = 1;
+}
+
+message ListVendorsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string status = 3;
+  string query = 4;
+}
+
+message ListVendorsResponse {
+  repeated Vendor vendors = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateVendorRequest {
+  string id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional string email = 4;
+  optional string phone = 5;
+  optional string address = 6;
+  optional string status = 7;
+}
+
+message DeleteVendorRequest {
+  string id = 1;
+}
+
+message DeleteVendorResponse {
+  bool deleted = 1;
+}

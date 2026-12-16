@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package talabat.content.v1;
+
+option go_package = "talabat/services/content/api/v1/gen/go;contentv1";
+
+service ContentService {
+  rpc CreateContent(CreateContentRequest) returns (Content);
+  rpc GetContent(GetContentRequest) returns (Content);
+  rpc GetContentBySlug(GetContentBySlugRequest) returns (Content);
+  rpc ListContents(ListContentsRequest) returns (ListContentsResponse);
+  rpc UpdateContent(UpdateContentRequest) returns (Content);
+  rpc DeleteContent(DeleteContentRequest) returns (DeleteContentResponse);
+}
+
+message Content {
+  string id = 1;
+  string slug = 2;
+  string title = 3;
+  string body = 4;
+  string status = 5;
+  string author_id = 6;
+  int64 published_at = 7;
+  int64 created_at = 8;
+  int64 updated_at = 9;
+}
+
+message CreateContentRequest {
+  string slug = 1;
+  string title = 2;
+  string body = 3;
+  string author_id = 4;
+}
+
+message GetContentRequest {
+  string id = 1;
+}
+
+message GetContentBySlugRequest {
+  string slug = 1;
+}
+
+message ListContentsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string status = 3;
+  string query = 4;
+}
+
+message ListContentsResponse {
+  repeated Content contents = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateContentRequest {
+  string id = 1;
+  optional string slug = 2;
+  optional string title = 3;
+  optional string body = 4;
+  optional string status = 5;
+  optional int64 published_at = 6;
+}
+
+message DeleteContentRequest {
+  string id = 1;
+}
+
+message DeleteContentResponse {
+  bool deleted = 1;
+}

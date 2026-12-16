@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package talabat.department.v1;
+
+option go_package = "talabat/services/department/api/v1/gen/go;departmentv1";
+
+service DepartmentService {
+  rpc CreateDepartment(CreateDepartmentRequest) returns (Department);
+  rpc GetDepartment(GetDepartmentRequest) returns (Department);
+  rpc ListDepartments(ListDepartmentsRequest) returns (ListDepartmentsResponse);
+  rpc UpdateDepartment(UpdateDepartmentRequest) returns (Department);
+  rpc DeleteDepartment(DeleteDepartmentRequest) returns (DeleteDepartmentResponse);
+}
+
+message Department {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string parent_id = 4;
+  bool active = 5;
+  int64 created_at = 6;
+  int64 updated_at = 7;
+}
+
+message CreateDepartmentRequest {
+  string name = 1;
+  string description = 2;
+  string parent_id = 3;
+}
+
+message GetDepartmentRequest {
+  string id = 1;
+}
+
+message ListDepartmentsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string parent_id = 3;
+  bool active = 4;
+}
+
+message ListDepartmentsResponse {
+  repeated Department departments = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateDepartmentRequest {
+  string id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional string parent_id = 4;
+  optional bool active = 5;
+}
+
+message DeleteDepartmentRequest {
+  string id = 1;
+}
+
+message DeleteDepartmentResponse {
+  bool deleted = 1;
+}

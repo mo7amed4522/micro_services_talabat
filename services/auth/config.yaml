@@ -5,8 +5,10 @@ grpc:
   port: 50051
   timeout: 5s
 database:
-  driver: sqlite
-  dsn: "./auth.db"
+  driver: postgres
+  dsn: "host=127.0.0.1 port=5432 user=postgres dbname=talabat_auth sslmode=disable TimeZone=UTC"
+  max_open: 25
+  max_idle: 10
 redis:
   addr: 127.0.0.1:6379
   db: 0

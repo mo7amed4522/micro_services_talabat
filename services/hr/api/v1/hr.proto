@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package talabat.hr.v1;
+
+option go_package = "talabat/services/hr/api/v1/gen/go;hrv1";
+
+service HRService {
+  rpc CreateLeaveRequest(CreateLeaveRequestRequest) returns (LeaveRequest);
+  rpc GetLeaveRequest(GetLeaveRequestRequest) returns (LeaveRequest);
+  rpc ListLeaveRequests(ListLeaveRequestsRequest) returns (ListLeaveRequestsResponse);
+  rpc UpdateLeaveRequest(UpdateLeaveRequestRequest) returns (LeaveRequest);
+  rpc DeleteLeaveRequest(DeleteLeaveRequestRequest) returns (DeleteLeaveRequestResponse);
+}
+
+message LeaveRequest {
+  string id = 1;
+  string employee_id = 2;
+  string type = 3;
+  int64 start_date = 4;
+  int64 end_date = 5;
+  string reason = 6;
+  string status = 7;
+  int64 created_at = 8;
+  int64 updated_at = 9;
+}
+
+message CreateLeaveRequestRequest {
+  string employee_id = 1;
+  string type = 2;
+  int64 start_date = 3;
+  int64 end_date = 4;
+  string reason = 5;
+}
+
+message GetLeaveRequestRequest {
+  string id = 1;
+}
+
+message ListLeaveRequestsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string employee_id = 3;
+  string status = 4;
+}
+
+message ListLeaveRequestsResponse {
+  repeated LeaveRequest leave_requests = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateLeaveRequestRequest {
+  string id = 1;
+  optional string type = 2;
+  optional int64 start_date = 3;
+  optional int64 end_date = 4;
+  optional string reason = 5;
+  optional string status = 6;
+}
+
+message DeleteLeaveRequestRequest {
+  string id = 1;
+}
+
+message DeleteLeaveRequestResponse {
+  bool deleted = 1;
+}
