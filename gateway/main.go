@@ -12,11 +12,10 @@ import (
 	"syscall"
 	"time"
 
-	commonconfig "talabat/common/config"
-	commondb "talabat/common/db"
 	commonjwt "talabat/common/jwt"
 	gatewayconfig "talabat/gateway/config"
 	gatewaylogger "talabat/gateway/logger"
+	"talabat/gateway/internal/proxy"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -50,6 +49,13 @@ func run(configPath, prodConfigPath string) error {
 
 	tokens := commonjwt.New(cfg.JWT.Secret, cfg.JWT.Issuer, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
 
+	// Initialize gRPC proxies to services
+	productProxy, err := proxy.NewProductProxy("127.0.0.1:9001")
+	if err != nil {
+		return fmt.Errorf("init product proxy: %w", err)
+	}
+	defer productProxy.Close()
+
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()
 	router.Use(gin.Recovery())
@@ -64,19 +70,40 @@ func run(configPath, prodConfigPath string) error {
 	protected := router.Group("/api/v1")
 	protected.Use(jwtMiddleware(tokens, log))
 	{
-		// Auth routes (public-ish, but still need validation)
 		protected.GET("/me", func(c *gin.Context) {
 			subject, _ := c.Get("subject")
 			role, _ := c.Get("role")
 			c.JSON(http.StatusOK, gin.H{"subject": subject, "role": role})
 		})
 
-		// Product routes
+		// Product routes - proxied to product service via gRPC
 		protected.GET("/products", func(c *gin.Context) {
-			c.JSON(http.StatusOK, gin.H{"message": "product service proxy - not yet wired"})
+			token := c.GetHeader("Authorization")
+			token = strings.TrimPrefix(token, "Bearer ")
+			productProxy.ListProducts(c.Writer, c.Request, token)
+		})
+		protected.GET("/products/:id", func(c *gin.Context) {
+			token := c.GetHeader("Authorization")
+			token = strings.TrimPrefix(token, "Bearer ")
+			// Append id to query for proxy
+			c.Request.URL.RawQuery = "id=" + c.Param("id")
+			productProxy.GetProduct(c.Writer, c.Request, token)
 		})
 		protected.POST("/products", func(c *gin.Context) {
-			c.JSON(http.StatusOK, gin.H{"message": "product service proxy - not yet wired"})
+			token := c.GetHeader("Authorization")
+			token = strings.TrimPrefix(token, "Bearer ")
+			productProxy.CreateProduct(c.Writer, c.Request, token)
+		})
+		protected.PUT("/products/:id", func(c *gin.Context) {
+			token := c.GetHeader("Authorization")
+			token = strings.TrimPrefix(token, "Bearer ")
+			productProxy.UpdateProduct(c.Writer, c.Request, token)
+		})
+		protected.DELETE("/products/:id", func(c *gin.Context) {
+			token := c.GetHeader("Authorization")
+			token = strings.TrimPrefix(token, "Bearer ")
+			c.Request.URL.RawQuery = "id=" + c.Param("id")
+			productProxy.DeleteProduct(c.Writer, c.Request, token)
 		})
 	}
 
@@ -160,6 +187,3 @@ func jwtMiddleware(tokens *commonjwt.Manager, log *zap.Logger) gin.HandlerFunc {
 		c.Next()
 	}
 }
-
-var _ = commondb.Open
-var _ = commonconfig.Load

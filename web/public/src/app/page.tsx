@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import * as productApi from '@/api/product'
 
 export default function Home() {
   const [isDark, setIsDark] = useState(false)
   const [user, setUser] = useState<{ subject: string; role: string } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [products, setProducts] = useState<any[]>([])
 
   useEffect(() => {
     const stored = localStorage.getItem('theme')
@@ -25,6 +27,15 @@ export default function Home() {
     }
   }, [])
 
+  const loadProducts = async () => {
+    try {
+      const res = await productApi.listProducts({ page: 1, pageSize: 20 })
+      setProducts(res.products || [])
+    } catch (e) {
+      console.error('Failed to load products', e)
+    }
+  }
+
   const toggle = () => {
     setIsDark((prev) => {
       const next = !prev
@@ -43,7 +54,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen p-6">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-bold mb-6">Talabat Public</h1>
 
         {isLoading ? (
@@ -53,18 +64,19 @@ export default function Home() {
             {can('read', 'product') && (
               <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm mb-8">
                 <p className="text-gray-600 dark:text-gray-300 mb-4">Browse products</p>
-                <button onClick={() => fetch('/api/v1/products')} className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
-                  View Products
+                <button onClick={loadProducts} className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
+                  Load Products
                 </button>
-              </div>
-            )}
-
-            {can('read', 'dashboard') && (
-              <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm mb-8">
-                <p className="text-gray-600 dark:text-gray-300 mb-4">View dashboards</p>
-                <button className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
-                  View Dashboards
-                </button>
+                {products.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {products.map((p: any) => (
+                      <div key={p.id} className="p-3 bg-gray-50 dark:bg-gray-700 rounded">
+                        <span className="font-medium">{p.name}</span>
+                        <span className="text-sm text-gray-500 dark:text-gray-400 ml-2">({p.sku})</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

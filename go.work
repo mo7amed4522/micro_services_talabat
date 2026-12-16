@@ -2,6 +2,7 @@ go 1.23
 
 use (
 	./common
+	./gateway
 	./services/accountant
 	./services/admin
 	./services/analysis
@@ -17,5 +18,4 @@ use (
 	./services/product
 	./services/upload
 	./services/vendor
-	./gateway
 )
