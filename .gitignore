@@ -43,3 +43,6 @@ dist/
 # logs
 logs/
 *.log
+node_modules/
+.next/
+bun.lock
