@@ -75,8 +75,6 @@ func run(configPath, prodConfigPath string) error {
 		return err
 	}
 
-	tokens := commonjwt.New(cfg.JWT.Secret, cfg.JWT.Issuer, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
-
 	// Base port for services (each service runs on 9001+)
 	basePort := 9001
 
@@ -180,21 +178,19 @@ func run(configPath, prodConfigPath string) error {
 		serveErr <- srv.ListenAndServe()
 	}()
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscal.SIGTERM)
+	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
 	defer stop()
 
 	select {
 	case err := <-serveErr:
-		if err != nil && !http.ErrServerClosed {
+		if err != nil {
 			return fmt.Errorf("serve: %w", err)
 		}
 		return nil
 	case <-ctx.Done():
 	}
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
+	if err := srv.Shutdown(ctx); err != nil {
 		log.Error("gateway shutdown error", zap.Error(err))
 		return err
 	}
@@ -224,6 +220,7 @@ func RegisterProductService(grpcServer *grpc.Server, productProxy product.Produc
 
 type productAdapter struct {
 	productProxy product.ProductServiceImpl
+	UnimplementedProductServiceServer
 }
 
 func (a *productAdapter) ListProducts(ctx context.Context, req *productv1.ListProductsRequest) (*productv1.ListProductsResponse, error) {
@@ -256,6 +253,7 @@ func RegisterCustomerService(grpcServer *grpc.Server, customerProxy customer.Cus
 
 type customerAdapter struct {
 	customerProxy customer.CustomerServiceImpl
+	UnimplementedCustomerServiceServer
 }
 
 func (a *customerAdapter) ListCustomers(ctx context.Context, req *customerv1.ListCustomersRequest) (*customerv1.ListCustomersResponse, error) {
@@ -288,6 +286,7 @@ func RegisterEmployeeService(grpcServer *grpc.Server, employeeProxy employee.Emp
 
 type employeeAdapter struct {
 	employeeProxy employee.EmployeeServiceImpl
+	UnimplementedEmployeeServiceServer
 }
 
 func (a *employeeAdapter) ListEmployees(ctx context.Context, req *employeev1.ListEmployeesRequest) (*employeev1.ListEmployeesResponse, error) {
@@ -320,6 +319,7 @@ func RegisterDepartmentService(grpcServer *grpc.Server, departmentProxy departme
 
 type departmentAdapter struct {
 	departmentProxy department.DepartmentServiceImpl
+	UnimplementedDepartmentServiceServer
 }
 
 func (a *departmentAdapter) ListDepartments(ctx context.Context, req *departmentv1.ListDepartmentsRequest) (*departmentv1.ListDepartmentsResponse, error) {
@@ -352,6 +352,7 @@ func RegisterCRMService(grpcServer *grpc.Server, crmProxy crm.CRMServiceImpl) {
 
 type crmAdapter struct {
 	crmProxy crm.CRMServiceImpl
+	UnimplementedCRMServiceServer
 }
 
 func (a *crmAdapter) ListLeads(ctx context.Context, req *crmv1.ListLeadsRequest) (*crmv1.ListLeadsResponse, error) {
@@ -384,6 +385,7 @@ func RegisterHRService(grpcServer *grpc.Server, hrProxy hr.HRServiceImpl) {
 
 type hrAdapter struct {
 	hrProxy hr.HRServiceImpl
+	UnimplementedHRServiceServer
 }
 
 func (a *hrAdapter) ListLeaveRequests(ctx context.Context, req *hrv1.ListLeaveRequestsRequest) (*hrv1.ListLeaveRequestsResponse, error) {
@@ -416,6 +418,7 @@ func RegisterContentService(grpcServer *grpc.Server, contentProxy content.Conten
 
 type contentAdapter struct {
 	contentProxy content.ContentServiceImpl
+	UnimplementedContentServiceServer
 }
 
 func (a *contentAdapter) ListContents(ctx context.Context, req *contentv1.ListContentsRequest) (*contentv1.ListContentsResponse, error) {
@@ -448,6 +451,7 @@ func RegisterAdminService(grpcServer *grpc.Server, adminProxy admin.AdminService
 
 type adminAdapter struct {
 	adminProxy admin.AdminServiceImpl
+	UnimplementedAdminServiceServer
 }
 
 func (a *adminAdapter) ListAdmins(ctx context.Context, req *adminv1.ListAdminsRequest) (*adminv1.ListAdminsResponse, error) {
@@ -480,6 +484,7 @@ func RegisterInventoryService(grpcServer *grpc.Server, inventoryProxy inventory.
 
 type inventoryAdapter struct {
 	inventoryProxy inventory.InventoryServiceImpl
+	UnimplementedInventoryServiceServer
 }
 
 func (a *inventoryAdapter) ListItems(ctx context.Context, req *inventoryv1.ListItemsRequest) (*inventoryv1.ListItemsResponse, error) {
@@ -512,6 +517,7 @@ func RegisterPaymentService(grpcServer *grpc.Server, paymentProxy payment.Paymen
 
 type paymentAdapter struct {
 	paymentProxy payment.PaymentServiceImpl
+	UnimplementedPaymentServiceServer
 }
 
 func (a *paymentAdapter) ListPaymentAttempts(ctx context.Context, req *paymentv1.ListPaymentAttemptsRequest) (*paymentv1.ListPaymentAttemptsResponse, error) {
@@ -544,6 +550,7 @@ func RegisterAccountantService(grpcServer *grpc.Server, accountantProxy accounta
 
 type accountantAdapter struct {
 	accountantProxy accountant.AccountantServiceImpl
+	UnimplementedAccountantServiceServer
 }
 
 func (a *accountantAdapter) ListInvoices(ctx context.Context, req *accountantv1.ListInvoicesRequest) (*accountantv1.ListInvoicesResponse, error) {
@@ -576,6 +583,7 @@ func RegisterAnalysisService(grpcServer *grpc.Server, analysisProxy analysis.Ana
 
 type analysisAdapter struct {
 	analysisProxy analysis.AnalysisServiceImpl
+	UnimplementedAnalysisServiceServer
 }
 
 func (a *analysisAdapter) ListDashboards(ctx context.Context, req *analysisv1.ListDashboardsRequest) (*analysisv1.ListDashboardsResponse, error) {
@@ -608,6 +616,7 @@ func RegisterUploadService(grpcServer *grpc.Server, uploadProxy upload.UploadSer
 
 type uploadAdapter struct {
 	uploadProxy upload.UploadServiceImpl
+	UnimplementedUploadServiceServer
 }
 
 func (a *uploadAdapter) ListFiles(ctx context.Context, req *uploadv1.ListFilesRequest) (*uploadv1.ListFilesResponse, error) {
@@ -632,6 +641,7 @@ func RegisterAuthService(grpcServer *grpc.Server, authProxy auth.AuthServiceImpl
 
 type authAdapter struct {
 	authProxy auth.AuthServiceImpl
+	UnimplementedAuthServiceServer
 }
 
 func (a *authAdapter) ListUsers(ctx context.Context, req *authv1.ListUsersRequest) (*authv1.ListUsersResponse, error) {
