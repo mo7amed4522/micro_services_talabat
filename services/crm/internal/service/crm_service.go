@@ -274,12 +274,18 @@ func (s *CRMService) CreateInteraction(ctx context.Context, leadID, channel, not
 }
 
 func (s *CRMService) ListInteractions(ctx context.Context, page, pageSize int32, leadID string) ([]model.Interaction, int64, int32, int32, error) {
-	if _, err := requireClaims(ctx); err != nil {
+	claims, err := requireClaims(ctx)
+	if err != nil {
 		return nil, 0, 0, 0, err
 	}
 	leadID = strings.TrimSpace(leadID)
 	if len(leadID) > maxIDLength {
 		return nil, 0, 0, 0, fmt.Errorf("%w: lead_id is invalid", errs.ErrInvalidArgument)
+	}
+	// An agent principal only sees interactions for leads assigned to itself.
+	// When no lead_id is given, require one so agents cannot browse all leads.
+	if claims.Role == agentRole && leadID == "" {
+		return nil, 0, 0, 0, fmt.Errorf("%w: lead_id is required for agent principals", errs.ErrInvalidArgument)
 	}
 	if leadID != "" {
 		lead, err := s.repo.GetLeadByID(ctx, leadID)

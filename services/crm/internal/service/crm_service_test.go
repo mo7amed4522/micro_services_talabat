@@ -165,6 +165,34 @@ func TestLeadAgentOwnership(t *testing.T) {
 	if _, err := f.svc.CreateLead(agentCtx, "", "Jane", "jane@example.com", "", "", "", "agent-2"); !errors.Is(err, errs.ErrPermissionDenied) {
 		t.Fatalf("agent create for other err = %v, want PermissionDenied", err)
 	}
+
+	// Agent requires lead_id to list interactions.
+	if _, _, _, _, err := f.svc.ListInteractions(agentCtx, 1, 20, ""); !errors.Is(err, errs.ErrInvalidArgument) {
+		t.Fatalf("agent list interactions without lead_id err = %v, want InvalidArgument", err)
+	}
+	// Agent can list interactions for its own lead.
+	ownLead, err := f.svc.CreateLead(agentCtx, "", "Own Lead", "own@example.com", "", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CreateInteraction(agentCtx, ownLead.ID, "call", "note"); err != nil {
+		t.Fatal(err)
+	}
+	interactions, total, _, _, err := f.svc.ListInteractions(agentCtx, 1, 20, ownLead.ID)
+	if err != nil || total != 1 || len(interactions) != 1 {
+		t.Fatalf("agent list own lead interactions: err=%v total=%d len=%d", err, total, len(interactions))
+	}
+	// Agent cannot list interactions for another agent's lead.
+	otherLead, err := f.svc.CreateLead(managerCtx, "", "Other Lead", "other@example.com", "", "", "", "agent-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.CreateInteraction(managerCtx, otherLead.ID, "call", "note"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, _, err := f.svc.ListInteractions(agentCtx, 1, 20, otherLead.ID); !errors.Is(err, errs.ErrPermissionDenied) {
+		t.Fatalf("agent list other lead interactions err = %v, want PermissionDenied", err)
+	}
 	// Empty assigned_to defaults to the agent subject.
 	own, err := f.svc.CreateLead(agentCtx, "", "Jane", "jane@example.com", "", "", "", "")
 	if err != nil {
@@ -177,12 +205,12 @@ func TestLeadAgentOwnership(t *testing.T) {
 	if _, err := f.svc.GetLead(otherAgentCtx, own.ID); !errors.Is(err, errs.ErrPermissionDenied) {
 		t.Fatalf("other agent GetLead err = %v, want PermissionDenied", err)
 	}
-	otherLead, err := f.svc.CreateLead(managerCtx, "", "Bob", "bob@example.com", "", "", "", "agent-2")
+	otherLead, err = f.svc.CreateLead(managerCtx, "", "Bob", "bob@example.com", "", "", "", "agent-2")
 	if err != nil {
 		t.Fatal(err)
 	}
 	leads, total, _, _, err := f.svc.ListLeads(agentCtx, 1, 20, "", "")
-	if err != nil || total != 1 || len(leads) != 1 || leads[0].ID != own.ID {
+	if err != nil || total != 2 || len(leads) != 2 {
 		t.Fatalf("agent list: err=%v total=%d leads=%v", err, total, leads)
 	}
 	reassign := "agent-2"
