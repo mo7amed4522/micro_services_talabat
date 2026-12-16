@@ -1,0 +1,30 @@
+name: inventory
+env: dev
+grpc:
+  host: 0.0.0.0
+  port: 50051
+  timeout: 5s
+database:
+  driver: sqlite
+  dsn: "./inventory.db"
+redis:
+  addr: 127.0.0.1:6379
+  db: 0
+  password: ""
+logger:
+  level: debug
+  path: logs/inventory.log
+jwt:
+  secret: "change-me"
+  issuer: talabat
+  access_ttl: 15m
+  refresh_ttl: 168h
+storage:
+  driver: local
+  local:
+    path: ./upload
+    public_url: http://localhost:8080/upload
+buffer:
+  driver: redis_streams
+  redis:
+    stream: inventory-events

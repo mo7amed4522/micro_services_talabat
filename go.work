@@ -1,0 +1,20 @@
+go 1.23
+
+use (
+	./common
+	./services/accountant
+	./services/admin
+	./services/analysis
+	./services/auth
+	./services/content
+	./services/crm
+	./services/customer
+	./services/department
+	./services/employee
+	./services/hr
+	./services/inventory
+	./services/payment
+	./services/product
+	./services/upload
+	./services/vendor
+)
