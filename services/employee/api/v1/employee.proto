@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package talabat.employee.v1;
+
+option go_package = "talabat/services/employee/api/v1/gen/go;employeev1";
+
+service EmployeeService {
+  rpc CreateEmployee(CreateEmployeeRequest) returns (Employee);
+  rpc GetEmployee(GetEmployeeRequest) returns (Employee);
+  rpc ListEmployees(ListEmployeesRequest) returns (ListEmployeesResponse);
+  rpc UpdateEmployee(UpdateEmployeeRequest) returns (Employee);
+  rpc DeleteEmployee(DeleteEmployeeRequest) returns (DeleteEmployeeResponse);
+}
+
+message Employee {
+  string id = 1;
+  string user_id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string email = 5;
+  string phone = 6;
+  string department_id = 7;
+  string position = 8;
+  bool active = 9;
+  int64 created_at = 10;
+  int64 updated_at = 11;
+}
+
+message CreateEmployeeRequest {
+  string first_name = 1;
+  string last_name = 2;
+  string email = 3;
+  string phone = 4;
+  string department_id = 5;
+  string position = 6;
+}
+
+message GetEmployeeRequest {
+  string id = 1;
+}
+
+message ListEmployeesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string department_id = 3;
+  bool active = 4;
+}
+
+message ListEmployeesResponse {
+  repeated Employee employees = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateEmployeeRequest {
+  string id = 1;
+  optional string first_name = 2;
+  optional string last_name = 3;
+  optional string email = 4;
+  optional string phone = 5;
+  optional string department_id = 6;
+  optional string position = 7;
+  optional bool active = 8;
+}
+
+message DeleteEmployeeRequest {
+  string id = 1;
+}
+
+message DeleteEmployeeResponse {
+  bool deleted = 1;
+}

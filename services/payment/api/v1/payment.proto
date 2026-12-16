@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package talabat.payment.v1;
+
+option go_package = "talabat/services/payment/api/v1/gen/go;paymentv1";
+
+service PaymentService {
+  rpc CreatePaymentAttempt(CreatePaymentAttemptRequest) returns (PaymentAttempt);
+  rpc GetPaymentAttempt(GetPaymentAttemptRequest) returns (PaymentAttempt);
+  rpc ListPaymentAttempts(ListPaymentAttemptsRequest) returns (ListPaymentAttemptsResponse);
+  rpc UpdatePaymentAttempt(UpdatePaymentAttemptRequest) returns (PaymentAttempt);
+  rpc DeletePaymentAttempt(DeletePaymentAttemptRequest) returns (DeletePaymentAttemptResponse);
+}
+
+message PaymentAttempt {
+  string id = 1;
+  string order_ref = 2;
+  string customer_id = 3;
+  int64 amount_cents = 4;
+  string currency = 5;
+  string method = 6;
+  string status = 7;
+  string provider_ref = 8;
+  int64 created_at = 9;
+  int64 updated_at = 10;
+}
+
+message CreatePaymentAttemptRequest {
+  string order_ref = 1;
+  string customer_id = 2;
+  int64 amount_cents = 3;
+  string currency = 4;
+  string method = 5;
+}
+
+message GetPaymentAttemptRequest {
+  string id = 1;
+}
+
+message ListPaymentAttemptsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string status = 3;
+  string customer_id = 4;
+  string order_ref = 5;
+}
+
+message ListPaymentAttemptsResponse {
+  repeated PaymentAttempt attempts = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdatePaymentAttemptRequest {
+  string id = 1;
+  optional string status = 2;
+  optional string provider_ref = 3;
+}
+
+message DeletePaymentAttemptRequest {
+  string id = 1;
+}
+
+message DeletePaymentAttemptResponse {
+  bool deleted = 1;
+}

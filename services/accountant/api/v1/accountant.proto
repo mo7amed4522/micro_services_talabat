@@ -1,0 +1,125 @@
+syntax = "proto3";
+
+package talabat.accountant.v1;
+
+option go_package = "talabat/services/accountant/api/v1/gen/go;accountantv1";
+
+service AccountantService {
+  rpc CreateInvoice(CreateInvoiceRequest) returns (Invoice);
+  rpc GetInvoice(GetInvoiceRequest) returns (Invoice);
+  rpc ListInvoices(ListInvoicesRequest) returns (ListInvoicesResponse);
+  rpc UpdateInvoice(UpdateInvoiceRequest) returns (Invoice);
+  rpc DeleteInvoice(DeleteInvoiceRequest) returns (DeleteInvoiceResponse);
+
+  rpc CreateLedgerEntry(CreateLedgerEntryRequest) returns (LedgerEntry);
+  rpc GetLedgerEntry(GetLedgerEntryRequest) returns (LedgerEntry);
+  rpc ListLedgerEntries(ListLedgerEntriesRequest) returns (ListLedgerEntriesResponse);
+  rpc UpdateLedgerEntry(UpdateLedgerEntryRequest) returns (LedgerEntry);
+  rpc DeleteLedgerEntry(DeleteLedgerEntryRequest) returns (DeleteLedgerEntryResponse);
+}
+
+message Invoice {
+  string id = 1;
+  string number = 2;
+  string customer_id = 3;
+  int64 amount_cents = 4;
+  string currency = 5;
+  string status = 6;
+  int64 issued_at = 7;
+  int64 due_at = 8;
+  int64 created_at = 9;
+  int64 updated_at = 10;
+}
+
+message LedgerEntry {
+  string id = 1;
+  string reference = 2;
+  string account = 3;
+  int64 amount_cents = 4;
+  string currency = 5;
+  string direction = 6;
+  int64 created_at = 7;
+  int64 updated_at = 8;
+}
+
+message CreateInvoiceRequest {
+  string number = 1;
+  string customer_id = 2;
+  int64 amount_cents = 3;
+  string currency = 4;
+  int64 due_at = 5;
+}
+
+message GetInvoiceRequest {
+  string id = 1;
+}
+
+message ListInvoicesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string customer_id = 3;
+  string status = 4;
+}
+
+message ListInvoicesResponse {
+  repeated Invoice invoices = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateInvoiceRequest {
+  string id = 1;
+  optional int64 amount_cents = 2;
+  optional string status = 3;
+  optional int64 due_at = 4;
+}
+
+message DeleteInvoiceRequest {
+  string id = 1;
+}
+
+message DeleteInvoiceResponse {
+  bool deleted = 1;
+}
+
+message CreateLedgerEntryRequest {
+  string reference = 1;
+  string account = 2;
+  int64 amount_cents = 3;
+  string currency = 4;
+  string direction = 5;
+}
+
+message GetLedgerEntryRequest {
+  string id = 1;
+}
+
+message ListLedgerEntriesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string account = 3;
+  string reference = 4;
+}
+
+message ListLedgerEntriesResponse {
+  repeated LedgerEntry entries = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message UpdateLedgerEntryRequest {
+  string id = 1;
+  optional string account = 2;
+  optional int64 amount_cents = 3;
+  optional string direction = 4;
+}
+
+message DeleteLedgerEntryRequest {
+  string id = 1;
+}
+
+message DeleteLedgerEntryResponse {
+  bool deleted = 1;
+}
