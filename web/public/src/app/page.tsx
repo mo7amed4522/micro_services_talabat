@@ -8,6 +8,8 @@ export default function Home() {
   const [user, setUser] = useState<{ subject: string; role: string } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [products, setProducts] = useState<any[]>([])
+  const [isProductsLoading, setIsProductsLoading] = useState(false)
+  const [productsError, setProductsError] = useState<string | null>(null)
 
   useEffect(() => {
     const stored = localStorage.getItem('theme')
@@ -28,11 +30,16 @@ export default function Home() {
   }, [])
 
   const loadProducts = async () => {
+    setIsProductsLoading(true)
+    setProductsError(null)
     try {
       const res = await productApi.listProducts({ page: 1, pageSize: 20 })
       setProducts(res.products || [])
-    } catch (e) {
+    } catch (e: any) {
+      setProductsError(e.message || 'Failed to load products')
       console.error('Failed to load products', e)
+    } finally {
+      setIsProductsLoading(false)
     }
   }
 
@@ -64,10 +71,36 @@ export default function Home() {
             {can('read', 'product') && (
               <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm mb-8">
                 <p className="text-gray-600 dark:text-gray-300 mb-4">Browse products</p>
-                <button onClick={loadProducts} className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
-                  Load Products
+                <button onClick={loadProducts} disabled={isProductsLoading} className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors disabled:opacity-50">
+                  {isProductsLoading ? 'Loading...' : 'Load Products'}
                 </button>
-                {products.length > 0 && (
+
+                {/* Loading state */}
+                {isProductsLoading && (
+                  <div className="flex justify-center items-center py-8">
+                    <span className="animate-spin text-gray-500 dark:text-gray-400">Loading...</span>
+                  </div>
+                )}
+
+                {/* Error state */}
+                {productsError && (
+                  <div className="bg-red-100 dark:bg-red-900 rounded-lg p-4 mt-4">
+                    <p className="text-red-700 dark:text-red-300">Failed to load products: {productsError}</p>
+                    <button onClick={loadProducts} className="mt-2 px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition-colors">
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {/* Empty state */}
+                {!isProductsLoading && !productsError && products.length === 0 && (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500 dark:text-gray-400">No products found.</p>
+                  </div>
+                )}
+
+                {/* Success state with data */}
+                {!isProductsLoading && !productsError && products.length > 0 && (
                   <div className="mt-4 space-y-2">
                     {products.map((p: any) => (
                       <div key={p.id} className="p-3 bg-gray-50 dark:bg-gray-700 rounded">

@@ -8,7 +8,21 @@ require (
 	go.uber.org/zap v1.27.0
 	google.golang.org/grpc v1.70.0
 	talabat/common v0.0.0
+	talabat/services/accountant v0.0.0
+	talabat/services/admin v0.0.0
+	talabat/services/analysis v0.0.0
+	talabat/services/auth v0.0.0
+	talabat/services/content v0.0.0
+	talabat/services/crm v0.0.0
+	talabat/services/customer v0.0.0
+	talabat/services/department v0.0.0
+	talabat/services/employee v0.0.0
+	talabat/services/hr v0.0.0
+	talabat/services/inventory v0.0.0
+	talabat/services/payment v0.0.0
 	talabat/services/product v0.0.0
+	talabat/services/upload v0.0.0
+	talabat/services/vendor v0.0.0
 )
 
 require (
@@ -24,7 +38,9 @@ require (
 	github.com/go-playground/validator/v10 v10.20.0 // indirect
 	github.com/goccy/go-json v0.10.2 // indirect
 	github.com/golang-jwt/jwt/v5 v5.2.2 // indirect
+	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/hashicorp/hcl v1.0.0 // indirect
+	github.com/improbable-eng/grpc-web v0.15.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.7 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect
@@ -58,4 +74,32 @@ require (
 
 replace talabat/common => ../common
 
+replace talabat/services/accountant => ../services/accountant
+
+replace talabat/services/admin => ../services/admin
+
+replace talabat/services/analysis => ../services/analysis
+
+replace talabat/services/auth => ../services/auth
+
+replace talabat/services/content => ../services/content
+
+replace talabat/services/crm => ../services/crm
+
+replace talabat/services/customer => ../services/customer
+
+replace talabat/services/department => ../services/department
+
+replace talabat/services/employee => ../services/employee
+
+replace talabat/services/hr => ../services/hr
+
+replace talabat/services/inventory => ../services/inventory
+
+replace talabat/services/payment => ../services/payment
+
 replace talabat/services/product => ../services/product
+
+replace talabat/services/upload => ../services/upload
+
+replace talabat/services/vendor => ../services/vendor
